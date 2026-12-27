@@ -131,7 +131,7 @@ def on_message(channel, method, properties, body):
             pd.source_ids = source_ids
             pd.last_seen = msg_ts
             pd.properties[BrokerConstants.LAST_MSG] = msg
-            pd = dao.update_physical_device(pd)
+            pd = dao.update_physical_device(pd, monotonic_last_seen=True)
 
         if pd is None:
             lu.cid_logger.error(f'Physical device not found, message processing ends now. {correlation_id}', extra=msg_with_cid)

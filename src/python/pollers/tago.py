@@ -479,7 +479,7 @@ class TagoPoller:
                     device.last_seen = max(filter(None, (device.last_seen, timestamp)))
                     device.properties[BrokerConstants.LAST_MSG] = json.dumps(message, ensure_ascii=False)
                     device.properties["last_tago_record_id"] = record_id
-                    device = dao.update_physical_device(device)
+                    device = dao.update_physical_device(device, monotonic_last_seen=True)
                     self.devices[device_id] = device
                     self.spool.mark_completed(path, document, record_id)
                     lu.cid_logger.info("Checkpointed Tago record and updated spool", extra=message)

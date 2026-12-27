@@ -379,7 +379,13 @@ def get_physical_devices(query_args=None) -> List[PhysicalDevice]:
             free_conn(conn)
 
 
-def update_physical_device(device: PhysicalDevice) -> PhysicalDevice:
+def update_physical_device(device: PhysicalDevice, *, monotonic_last_seen: bool = False) -> PhysicalDevice:
+    """Update a physical device, optionally keeping the latest recorded message time.
+
+    Telemetry handlers enable monotonic_last_seen so out-of-order or concurrent
+    messages cannot move last_seen backwards. Explicit administrative updates
+    retain their existing behaviour.
+    """
     conn = None
     try:
         with _get_connection() as conn:
@@ -393,7 +399,12 @@ def update_physical_device(device: PhysicalDevice) -> PhysicalDevice:
             update_col_values = []
             for name, val in vars(device).items():
                 if val != current_values[name]:
-                    update_col_names.append(f'{name} = %s')
+                    # Compare in the UPDATE, not against an earlier read: another
+                    # receiver may have recorded a newer timestamp in the meantime.
+                    if name == 'last_seen' and monotonic_last_seen:
+                        update_col_names.append('last_seen = greatest(last_seen, %s)')
+                    else:
+                        update_col_names.append(f'{name} = %s')
                     match name:
                         case 'location':
                             if val is not None:
@@ -625,7 +636,12 @@ def get_logical_devices(query_args = {}) -> List[LogicalDevice]:
             free_conn(conn)
 
 
-def update_logical_device(device: LogicalDevice) -> LogicalDevice:
+def update_logical_device(device: LogicalDevice, *, monotonic_last_seen: bool = False) -> LogicalDevice:
+    """Update a logical device, optionally keeping the latest recorded message time.
+
+    Telemetry handlers enable monotonic_last_seen; explicit administrative
+    updates retain their existing behaviour.
+    """
     conn = None
     try:
         with _get_connection() as conn:
@@ -639,7 +655,12 @@ def update_logical_device(device: LogicalDevice) -> LogicalDevice:
             update_col_values = []
             for name, val in vars(device).items():
                 if val != current_values[name]:
-                    update_col_names.append(f'{name} = %s')
+                    # Compare in the UPDATE, not against an earlier read: another
+                    # receiver may have recorded a newer timestamp in the meantime.
+                    if name == 'last_seen' and monotonic_last_seen:
+                        update_col_names.append('last_seen = greatest(last_seen, %s)')
+                    else:
+                        update_col_names.append(f'{name} = %s')
                     match name:
                         case 'location':
                             if val is not None:
