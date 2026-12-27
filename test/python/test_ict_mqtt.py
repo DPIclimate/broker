@@ -225,5 +225,6 @@ def test_production_stores_raw_message_as_json(monkeypatch, tmp_path):
         "ict_mqtt", cached.timestamp, cached.correlation_id, raw_message, device.uid
     )
     assert device.properties["last_msg"] == raw_message
+    dao.update_physical_device.assert_called_once_with(device, monotonic_last_seen=True)
     publisher.publish.assert_called_once()
     assert not path.exists()

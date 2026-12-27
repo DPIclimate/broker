@@ -118,7 +118,7 @@ def process_msg(msg: Dict) -> None:
     # Update last seen here so if the publish fails and the process restarts, the message will be reprocessed because
     # it is less than the device's last_seen time.
     pdev.last_seen = ts
-    dao.update_physical_device(pdev)
+    dao.update_physical_device(pdev, monotonic_last_seen=True)
 
 
 def get_messages(start: dt.datetime, end: dt.datetime) -> Optional[pd.DataFrame]:

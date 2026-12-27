@@ -496,7 +496,7 @@ class ICTMQTTReceiver:
             device.last_seen = cached.timestamp
         device.properties[LAST_CORRELATION_ID] = cached.correlation_id
         device.properties[BrokerConstants.LAST_MSG] = raw_message
-        self.devices[cached.device_name] = dao.update_physical_device(device)
+        self.devices[cached.device_name] = dao.update_physical_device(device, monotonic_last_seen=True)
         path.unlink()
 
     def _device_worker(self) -> None:

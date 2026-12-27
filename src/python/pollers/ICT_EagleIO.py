@@ -142,7 +142,7 @@ def process_sensor_node(node_name, node_sensors) -> None:
         pd = pds[0]
         pd.last_seen = max_ts
         pd.properties[BrokerConstants.LAST_MESSAGE_HASH_KEY] = hash
-        pd = dao.update_physical_device(pd)
+        pd = dao.update_physical_device(pd, monotonic_last_seen=True)
 
     if raw_msg_uid is not None:
         dao.update_raw_messages_puid(raw_msg_uid, pd.uid)

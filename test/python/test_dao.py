@@ -143,6 +143,48 @@ class TestDAO(unittest.TestCase):
         new_dev.uid = -1
         self.assertRaises(dao.DAODeviceNotFound, dao.update_physical_device, new_dev)
 
+    def _assert_monotonic_last_seen(self, device, update):
+        latest = device.last_seen
+        older = latest - datetime.timedelta(days=1)
+        newer = latest + datetime.timedelta(seconds=1)
+
+        # Replaying an older message must not hide the most recent one; the
+        # other attributes of the incoming device still get updated.
+        device.last_seen = older
+        device.properties['backfill'] = True
+        device = update(device, monotonic_last_seen=True)
+        self.assertEqual(device.last_seen, latest)
+        self.assertTrue(device.properties['backfill'])
+
+        # A missing timestamp must not clear a recorded measurement time.
+        device.last_seen = None
+        device = update(device, monotonic_last_seen=True)
+        self.assertEqual(device.last_seen, latest)
+
+        # An equal timestamp is a no-op; a newer timestamp advances it.
+        device = update(device, monotonic_last_seen=True)
+        self.assertEqual(device.last_seen, latest)
+        device.last_seen = newer
+        device = update(device, monotonic_last_seen=True)
+        self.assertEqual(device.last_seen, newer)
+
+        # Administrative changes can still correct the timestamp directly.
+        device.last_seen = older
+        device = update(device)
+        self.assertEqual(device.last_seen, older)
+        device.last_seen = None
+        device = update(device)
+        self.assertIsNone(device.last_seen)
+
+        # A device never seen before gets the first received timestamp.
+        device.last_seen = latest
+        device = update(device, monotonic_last_seen=True)
+        self.assertEqual(device.last_seen, latest)
+
+    def test_physical_device_message_timestamp_is_monotonic(self):
+        _, device = self._create_physical_device()
+        self._assert_monotonic_last_seen(device, dao.update_physical_device)
+
     def test_delete_physical_device(self):
         dev, new_dev = self._create_physical_device()
         self.assertEqual(dao.delete_physical_device(new_dev.uid), new_dev)
@@ -264,6 +306,10 @@ class TestDAO(unittest.TestCase):
         # Confirm a DAODeviceNotFound is raised if an invalid uid is given to update.
         new_dev.uid = -1
         self.assertRaises(dao.DAODeviceNotFound, dao.update_logical_device, new_dev)
+
+    def test_logical_device_message_timestamp_is_monotonic(self):
+        _, device = self._create_default_logical_device()
+        self._assert_monotonic_last_seen(device, dao.update_logical_device)
 
     def test_delete_logical_device(self):
         dev, new_dev = self._create_default_logical_device()

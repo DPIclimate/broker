@@ -152,7 +152,7 @@ def on_message(channel, method, properties, body):
 
         lu.cid_logger.info(f'Timestamp from message for LD last seen update: {ld.last_seen}', extra=msg)
         ld.properties[BrokerConstants.LAST_MSG] = msg
-        dao.update_logical_device(ld)
+        dao.update_logical_device(ld, monotonic_last_seen=True)
 
         _tx_channel.publish_message('logical_timeseries', msg)
 

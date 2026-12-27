@@ -181,7 +181,7 @@ class UbidotsWriter(BaseWriter):
                 ud = ubidots.get_device(ubidots_dev_label, {BrokerConstants.CORRELATION_ID_KEY: msg[BrokerConstants.CORRELATION_ID_KEY]})
                 if ud is not None:
                     ld.properties['ubidots'] = ud.properties['ubidots']
-                    dao.update_logical_device(ld)
+                    dao.update_logical_device(ld, monotonic_last_seen=True)
 
             return self.MSG_OK
 
